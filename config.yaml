@@ -1,0 +1,80 @@
+# Configuració general del panell LED
+display:
+  backend: auto            # auto | led | emulator  (auto = led si hi ha rgbmatrix, si no emulador)
+  rows: 32
+  cols: 64
+  chain_length: 1
+  parallel: 1
+  hardware_mapping: regular
+  gpio_slowdown: 5
+  brightness: 60           # brillantor inicial (1-100); després es recorda l'última
+  pwm_bits: 9
+  limit_refresh_rate_hz: 120
+  disable_hardware_pulsing: false
+  multiplexing: 0          # canvia'l només si el panell mostra files mal ordenades
+  row_address_type: 0
+  scan_mode: 0
+  drop_privileges: false   # false: el procés continua com a root (necessari per a IR i fitxers)
+
+render:
+  fps: 15
+
+fonts_dir: fonts
+
+web:
+  host: 0.0.0.0
+  port: 8080
+
+ir:
+  enabled: true
+  device_name: gpio_ir_recv
+  debounce_s: 0.25
+  # Mapa codi_de_tecla -> comanda. Executa tools/ir_sniff.py per saber els codis.
+  # Comandes: next, prev, screen:<id>, bright_up, bright_down, power
+  codes: {}
+  #  "0x45": prev
+  #  "0x46": next
+  #  "0x15": bright_up
+  #  "0x07": bright_down
+  #  "0x47": power
+  #  "0x0c": "screen:clock"
+
+sensors:
+  dht11:
+    enabled: true
+    interval_s: 45
+    simulate: false        # true: valors inventats (per a provar al portàtil)
+
+screens:
+  order: [dashboard, clock, indoor, test]
+  default: dashboard
+
+# ---- Pantalla «dashboard» ---------------------------------------------------
+transit:
+  enabled: true
+  api_base: http://127.0.0.1:8000     # on corre valencia-transit-api (canvia'l si és en un altre equip)
+  interval_s: 20                      # l'API ja guarda 20 s en cache; no cal anar més ràpid
+  rows: 2                             # files de transport que es mostren
+  sources:                            # es fusionen i es mostren les més pròximes
+    - {url: "/metro/Garbí/next?limit=8", kind: metro}
+    # - {url: "/departures/emt-62", kind: bus}
+    # - {url: "/departures/renfe-nord-c2", kind: train}
+  tram_lines: ["4", "6", "8", "10"]   # etiqueta T4, T6... (la resta, L1, L2...)
+  # colors: {T4: [255, 70, 0]}        # sobreescriu colors d'etiqueta (per defecte, a config.py)
+
+weather:
+  enabled: true
+  interval_s: 600
+  latitude: 39.4699                   # València
+  longitude: -0.3763
+  source: auto                        # auto | outdoor | indoor
+
+notices:
+  enabled: true                       # bàner d'avisos: targetes a punt de caducar (GET /cards)
+  interval_s: 900
+  card_label: SUM                     # «Renova la targeta SUM»; null = nom que torne l'API
+
+dashboard:
+  rotate_s: 5.0                       # alterna data <-> temps a la capçalera
+  banner_width: 44                    # deixa ~20 px a la dreta per als fardatxos
+  scroll_px_s: 14

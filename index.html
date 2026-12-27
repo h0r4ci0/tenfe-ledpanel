@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ca" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LED Transit Panel — El teu panell de transport públic a casa</title>
+
+  <!-- Fonts: Inter per a text i JetBrains Mono per a codi i dades tècniques -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bg: '#0B0E14',
+            surface: '#121722',
+            surfaceLight: '#1A2232',
+            ledGreen: '#00DC3C',
+            ledAmber: '#FFAA00',
+            ledOrange: '#FF4600',
+            ledCyan: '#38BDF8',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Patró subtil de reixeta de punts LED per al fons */
+    body {
+      background-color: #0B0E14;
+      background-image: radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #E2E8F0;
+    }
+
+    /* Marc físic del panell LED */
+    .led-bezel {
+      background: linear-gradient(145deg, #1b1f27 0%, #090b0f 100%);
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        inset 0 2px 4px rgba(255, 255, 255, 0.06),
+        0 0 40px rgba(0, 220, 60, 0.08);
+    }
+
+    /* Estil personalitzat per als sliders */
+    input[type="range"] {
+      accent-color: #00DC3C;
+    }
+
+    /* Scrollbar discret */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0E14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242E42;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-ledCyan/30 selection:text-white overflow-x-hidden">
+
+  <!-- ==================== NAVBAR ==================== -->
+  <header class="fixed top-0 inset-x-0 z-50 bg-bg/85 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-lg bg-surface border border-slate-700/80 flex items-center justify-center shadow-inner group-hover:border-ledGreen/60 transition-colors">
+          <div class="grid grid-cols-3 gap-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-ledGreen shadow-[0_0_6px_#00DC3C]"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-ledAmber"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-ledCyan"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-ledGreen"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-ledOrange"></span>
+          </div>
+        </div>
+        <div>
+          <span class="font-bold tracking-tight text-white block leading-none">LED Transit Panel</span>
+          <span class="text-[11px] font-mono text-ledCyan">64×32 RGB · Open Source</span>
+        </div>
+      </a>
+
+      <!-- Navegació escriptori -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#simulador" class="hover:text-white transition-colors">Simulador</a>
+        <a href="#materials" class="hover:text-white transition-colors">Materials (BOM)</a>
+        <a href="#guia" class="hover:text-white transition-colors">Guia de muntatge</a>
+        <a href="#config" class="hover:text-white transition-colors">config.yaml</a>
+        <a href="#arquitectura" class="hover:text-white transition-colors">Arquitectura</a>
+      </nav>
+
+      <!-- Botó GitHub + Menú mòbil -->
+      <div class="flex items-center gap-3">
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer"
+           class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface hover:bg-surfaceLight border border-slate-700/80 text-xs font-mono text-slate-200 transition-colors">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          GitHub
+        </a>
+        <button id="mobile-menu-btn" aria-label="Obrir menú"
+                class="md:hidden p-2 rounded-lg bg-surface border border-slate-700 text-slate-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Menú mòbil desplegable -->
+    <div id="mobile-menu" class="hidden md:hidden bg-surface border-b border-slate-800 px-4 py-3 space-y-2 text-sm">
+      <a href="#simulador" class="block py-2 text-slate-300 hover:text-white">Simulador 64×32</a>
+      <a href="#materials" class="block py-2 text-slate-300 hover:text-white">Llista de materials (BOM)</a>
+      <a href="#guia" class="block py-2 text-slate-300 hover:text-white">Guia de muntatge</a>
+      <a href="#config" class="block py-2 text-slate-300 hover:text-white">Generador config.yaml</a>
+      <a href="#arquitectura" class="block py-2 text-slate-300 hover:text-white">Arquitectura modular</a>
+    </div>
+  </header>
+
+  <main class="pt-24 pb-20">
+    <!-- ==================== HERO ==================== -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 text-center">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ledGreen/10 border border-ledGreen/30 text-ledGreen text-xs font-mono mb-6">
+        <span class="w-2 h-2 rounded-full bg-ledGreen animate-pulse"></span>
+        Projecte DIY · Raspberry Pi + Matriu LED 64×32
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-tight">
+        El teu panell de <span class="text-transparent bg-clip-text bg-gradient-to-r from-ledGreen via-ledCyan to-ledAmber">transport públic</span> a casa
+      </h1>
+
+      <p class="mt-5 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
+        Construeix un panell informatiu LED RGB de codi obert amb arribades de metro, tramvia o autobús en temps real, previsió de l'oratge i avisos personalitzats. Dissenyat en Python per a Raspberry Pi i adaptable a qualsevol ciutat.
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <a href="#simulador"
+           class="px-6 py-3 rounded-xl bg-ledGreen text-slate-950 font-semibold text-sm hover:brightness-110 transition-all shadow-[0_0_24px_rgba(0,220,60,0.3)]">
+          Provar simulador
+        </a>
+        <a href="#guia"
+           class="px-6 py-3 rounded-xl bg-surface hover:bg-surfaceLight border border-slate-700 text-white font-semibold text-sm transition-colors">
+          Guia de muntatge
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== SIMULADOR LED 64x32 ==================== -->
+    <section id="simulador" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 scroll-mt-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Columna Esquerra: Canvas LED + Info -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-ledGreen shadow-[0_0_8px_#00DC3C]"></span>
+              <h2 class="text-sm font-mono uppercase tracking-wider text-slate-300">Simulador Matriu HUB75 · 64×32 px</h2>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+              <span id="sim-header-badge" class="px-2 py-0.5 rounded bg-surface border border-slate-800 text-ledCyan">Vista: Auto</span>
+              <span id="sim-fps-badge" class="px-2 py-0.5 rounded bg-surface border border-slate-800">2048 LEDs</span>
+            </div>
+          </div>
+
+          <!-- Carcassa física LED -->
+          <div class="led-bezel rounded-2xl p-3 sm:p-5 border border-slate-800">
+            <div class="relative w-full aspect-[2/1] bg-[#050608] rounded-lg overflow-hidden border border-black/80">
+              <canvas id="led-canvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-slate-500 px-1">
+              <span>P3 / P4 RGB LED MATRIX · 1/16 SCAN</span>
+              <span id="sim-brightness-label">BRILLANTOR: 85%</span>
+            </div>
+          </div>
+
+          <!-- Presets de ciutat -->
+          <div class="bg-surface border border-slate-800/90 rounded-2xl p-4">
+            <p class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Presets de ciutat</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button type="button" data-preset="valencia"
+                      class="preset-btn px-3 py-2.5 rounded-xl border text-sm font-medium transition-all bg-ledGreen/15 border-ledGreen text-ledGreen">
+                València
+              </button>
+              <button type="button" data-preset="barcelona"
+                      class="preset-btn px-3 py-2.5 rounded-xl border text-sm font-medium transition-all bg-bg border-slate-800 text-slate-300 hover:border-slate-600">
+                Barcelona
+              </button>
+              <button type="button" data-preset="madrid"
+                      class="preset-btn px-3 py-2.5 rounded-xl border text-sm font-medium transition-all bg-bg border-slate-800 text-slate-300 hover:border-slate-600">
+                Madrid
+              </button>
+              <button type="button" data-preset="custom"
+                      class="preset-btn px-3 py-2.5 rounded-xl border text-sm font-medium transition-all bg-bg border-slate-800 text-slate-300 hover:border-slate-600">
+                Personalitzat
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Dreta: Panell de personalització -->
+        <div class="lg:col-span-5 bg-surface border border-slate-800/90 rounded-2xl p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h3 class="font-semibold text-white">Personalitza el panell</h3>
+            <span class="text-xs font-mono text-slate-400">Canvis en directe</span>
+          </div>
+
+          <!-- Fila 1 -->
+          <div class="space-y-2">
+            <label class="text-xs font-mono text-slate-400 uppercase">Fila 1 · Transport</label>
+            <div class="grid grid-cols-12 gap-2">
+              <input id="r1-line" type="text" maxlength="3" value="T4" aria-label="Línia 1"
+                     class="col-span-3 px-2.5 py-2 rounded-lg bg-bg border border-slate-700 text-white font-mono text-sm focus:border-ledCyan focus:outline-none" placeholder="T4" />
+              <input id="r1-color" type="color" value="#1E40AF" aria-label="Color línia 1"
+                     class="col-span-2 h-10 w-full rounded-lg bg-bg border border-slate-700 cursor-pointer p-1" />
+              <input id="r1-dest" type="text" value="Dr. Lluch" aria-label="Destinació 1"
+                     class="col-span-5 px-2.5 py-2 rounded-lg bg-bg border border-slate-700 text-white text-sm focus:border-ledCyan focus:outline-none" placeholder="Destinació" />
+              <input id="r1-min" type="number" min="0" max="99" value="4" aria-label="Minuts 1"
+                     class="col-span-2 px-2 py-2 rounded-lg bg-bg border border-slate-700 text-ledGreen font-mono text-sm text-center focus:border-ledCyan focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Fila 2 -->
+          <div class="space-y-2">
+            <label class="text-xs font-mono text-slate-400 uppercase">Fila 2 · Transport</label>
+            <div class="grid grid-cols-12 gap-2">
+              <input id="r2-line" type="text" maxlength="3" value="T6" aria-label="Línia 2"
+                     class="col-span-3 px-2.5 py-2 rounded-lg bg-bg border border-slate-700 text-white font-mono text-sm focus:border-ledCyan focus:outline-none" placeholder="T6" />
+              <input id="r2-color" type="color" value="#7C3AED" aria-label="Color línia 2"
+                     class="col-span-2 h-10 w-full rounded-lg bg-bg border border-slate-700 cursor-pointer p-1" />
+              <input id="r2-dest" type="text" value="Marítim" aria-label="Destinació 2"
+                     class="col-span-5 px-2.5 py-2 rounded-lg bg-bg border border-slate-700 text-white text-sm focus:border-ledCyan focus:outline-none" placeholder="Destinació" />
+              <input id="r2-min" type="number" min="0" max="99" value="0" aria-label="Minuts 2"
+                     class="col-span-2 px-2 py-2 rounded-lg bg-bg border border-slate-700 text-ledAmber font-mono text-sm text-center focus:border-ledCyan focus:outline-none" />
+            </div>
+            <p class="text-[11px] text-slate-500">Consell: posa <span class="font-mono text-ledAmber">0</span> minuts per a veure l'avís <span class="font-mono text-ledAmber">ara</span> parpellejant.</p>
+          </div>
+
+          <!-- Bàner d'avisos -->
+          <div class="space-y-2">
+            <label for="banner-text" class="text-xs font-mono text-slate-400 uppercase">Bàner inferior (avisos)</label>
+            <input id="banner-text" type="text" value="Renova la targeta abans del 15 gen."
+                   class="w-full px-3 py-2 rounded-lg bg-bg border border-slate-700 text-white text-sm focus:border-ledCyan focus:outline-none" />
+          </div>
+
+          <!-- Oratge i vista capçalera -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="weather-icon" class="text-xs font-mono text-slate-400 uppercase">Oratge</label>
+              <div class="flex gap-2">
+                <select id="weather-icon" class="flex-1 px-2.5 py-2 rounded-lg bg-bg border border-slate-700 text-white text-sm focus:border-ledCyan focus:outline-none">
+                  <option value="sun">Sol</option>
+                  <option value="cloud">Núvol</option>
+                  <option value="rain">Pluja</option>
+                </select>
+                <input id="weather-temp" type="number" min="-15" max="45" value="21" aria-label="Temperatura"
+                       class="w-16 px-2 py-2 rounded-lg bg-bg border border-slate-700 text-white font-mono text-sm text-center" />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="header-mode" class="text-xs font-mono text-slate-400 uppercase">Capçalera dreta</label>
+              <select id="header-mode" class="w-full px-2.5 py-2 rounded-lg bg-bg border border-slate-700 text-white text-sm focus:border-ledCyan focus:outline-none">
+                <option value="auto">Auto (cada 5s)</option>
+                <option value="date">Forçar Data</option>
+                <option value="weather">Forçar Oratge</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Brillantor + Mascota -->
+          <div class="pt-2 border-t border-slate-800 space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1.5">
+                <span class="text-slate-400 uppercase">Brillantor LED</span>
+                <span id="brightness-val" class="text-ledGreen">85%</span>
+              </div>
+              <input id="brightness-slider" type="range" min="20" max="100" value="85" class="w-full cursor-pointer" />
+            </div>
+
+            <label class="flex items-center justify-between cursor-pointer select-none p-2.5 rounded-xl bg-bg border border-slate-800 hover:border-slate-700 transition-colors">
+              <div>
+                <span class="text-sm font-medium text-white block">Mascota pixel art (fardatxo)</span>
+                <span class="text-xs text-slate-400">Animació a la cantonada inferior dreta</span>
+              </div>
+              <input id="mascot-toggle" type="checkbox" checked class="w-5 h-5 rounded accent-ledGreen cursor-pointer" />
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== LLISTA DE MATERIALS (BOM) ==================== -->
+    <section id="materials" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-20">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-ledCyan">Llista de materials (BOM)</span>
+          <h2 class="text-3xl font-bold text-white mt-1">Què necessites per a construir-lo?</h2>
+          <p class="text-slate-400 mt-2 max-w-2xl">Marca els components que ja tens per casa per a calcular el cost real aproximat del teu muntatge.</p>
+        </div>
+
+        <!-- Comptador dinàmic -->
+        <div class="flex items-center gap-4 bg-surface border border-slate-800 rounded-2xl px-5 py-3.5 shrink-0">
+          <div>
+            <span class="text-[11px] font-mono uppercase text-slate-400 block">Restant per comprar</span>
+            <span id="bom-remaining" class="text-2xl font-bold font-mono text-ledGreen">64 €</span>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div>
+            <span class="text-[11px] font-mono uppercase text-slate-400 block">Total projecte</span>
+            <span id="bom-total" class="text-lg font-semibold font-mono text-slate-300">74 €</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="bom-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Generat dinàmicament per JS -->
+      </div>
+    </section>
+
+    <!-- ==================== GUIA PAS A PAS ==================== -->
+    <section id="guia" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-20">
+      <div class="mb-8">
+        <span class="text-xs font-mono uppercase tracking-wider text-ledAmber">Guia pas a pas</span>
+        <h2 class="text-3xl font-bold text-white mt-1">De zero a funcionant en 4 passos</h2>
+        <p class="text-slate-400 mt-2 max-w-2xl">Pots provar-lo primer al teu ordinador sense maquinari i després desplegar-lo a la Raspberry Pi.</p>
+      </div>
+
+      <!-- Selector de passos -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-6" role="tablist">
+        <button type="button" data-step="1" class="step-tab text-left p-3.5 rounded-xl border transition-all bg-ledCyan/10 border-ledCyan text-white">
+          <span class="text-xs font-mono text-ledCyan block">PAS 01</span>
+          <span class="font-semibold text-sm">Preparar Raspberry Pi</span>
+        </button>
+        <button type="button" data-step="2" class="step-tab text-left p-3.5 rounded-xl border transition-all bg-surface border-slate-800 text-slate-400 hover:text-white">
+          <span class="text-xs font-mono text-slate-500 block">PAS 02</span>
+          <span class="font-semibold text-sm">Instal·lar Python i LED</span>
+        </button>
+        <button type="button" data-step="3" class="step-tab text-left p-3.5 rounded-xl border transition-all bg-surface border-slate-800 text-slate-400 hover:text-white">
+          <span class="text-xs font-mono text-slate-500 block">PAS 03</span>
+          <span class="font-semibold text-sm">Connectar la teua ciutat</span>
+        </button>
+        <button type="button" data-step="4" class="step-tab text-left p-3.5 rounded-xl border transition-all bg-surface border-slate-800 text-slate-400 hover:text-white">
+          <span class="text-xs font-mono text-slate-500 block">PAS 04</span>
+          <span class="font-semibold text-sm">Executar i systemd</span>
+        </button>
+      </div>
+
+      <!-- Contingut dels passos -->
+      <div class="bg-surface border border-slate-800 rounded-2xl p-6">
+        <!-- PAS 1 -->
+        <div id="step-panel-1" class="step-panel space-y-4">
+          <h3 class="text-xl font-bold text-white">1. Configura la Raspberry Pi per a evitar parpelleigs</h3>
+          <p class="text-slate-300 text-sm leading-relaxed">
+            La llibreria <code class="font-mono text-ledCyan">rpi-rgb-led-matrix</code> utilitza el PWM intern de la Raspberry Pi, que entra en conflicte amb l'àudio integrat. Edita <code class="font-mono text-ledAmber">/boot/firmware/config.txt</code> i afegeix els overlays opcionals per a infrarojos i sensor de temperatura DHT11:
+          </p>
+          <div class="relative rounded-xl bg-bg border border-slate-800 overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-2 bg-surfaceLight/50 border-b border-slate-800 text-xs font-mono text-slate-400">
+              <span>/boot/firmware/config.txt</span>
+              <button type="button" class="copy-btn px-2.5 py-1 rounded bg-surface hover:bg-slate-700 text-slate-200 transition-colors" data-copy-target="code-step-1">Copiar</button>
+            </div>
+            <pre id="code-step-1" class="p-4 text-xs sm:text-sm font-mono text-slate-200 overflow-x-auto"><code># Desactivar àudio integrat (obligatori per a evitar flicker a la matriu LED)
+dtparam=audio=off
+
+# Opcional: Receptor IR (comandament a distància al GPIO 18)
+dtoverlay=gpio-ir,gpio_pin=18
+
+# Opcional: Sensor interior de temperatura i humitat DHT11 (GPIO 4)
+dtoverlay=dht11,gpiopin=4</code></pre>
+          </div>
+          <p class="text-xs text-slate-400">Després de desar els canvis, reinicia amb <code class="font-mono text-slate-200">sudo reboot</code>.</p>
+        </div>
+
+        <!-- PAS 2 -->
+        <div id="step-panel-2" class="step-panel hidden space-y-4">
+          <h3 class="text-xl font-bold text-white">2. Instal·la Python, dependències i el controlador HUB75</h3>
+          <p class="text-slate-300 text-sm leading-relaxed">
+            Clona el repositori, crea un entorn virtual de Python i compila els bindings de <code class="font-mono text-ledCyan">rpi-rgb-led-matrix</code> (només necessari a la Raspberry Pi).
+          </p>
+          <div class="relative rounded-xl bg-bg border border-slate-800 overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-2 bg-surfaceLight/50 border-b border-slate-800 text-xs font-mono text-slate-400">
+              <span>bash · Raspberry Pi OS</span>
+              <button type="button" class="copy-btn px-2.5 py-1 rounded bg-surface hover:bg-slate-700 text-slate-200 transition-colors" data-copy-target="code-step-2">Copiar</button>
+            </div>
+            <pre id="code-step-2" class="p-4 text-xs sm:text-sm font-mono text-slate-200 overflow-x-auto"><code>git clone https://github.com/el-teu-usuari/ledpanel-dashboard.git
+cd ledpanel-dashboard
+
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Compilar driver HUB75 (només en Raspberry Pi)
+git clone https://github.com/hzeller/rpi-rgb-led-matrix.git
+cd rpi-rgb-led-matrix/bindings/python
+make build-python PYTHON=$(which python3)
+make install-python PYTHON=$(which python3)</code></pre>
+          </div>
+        </div>
+
+        <!-- PAS 3 -->
+        <div id="step-panel-3" class="step-panel hidden space-y-4">
+          <h3 class="text-xl font-bold text-white">3. Connecta el transport de la teua ciutat</h3>
+          <p class="text-slate-300 text-sm leading-relaxed">
+            Els proveïdors funcionen amb endpoints HTTP molt senzills: <strong>Open-Meteo</strong> per a l'oratge (gratuït i sense clau API), un endpoint JSON amb <code class="font-mono text-ledGreen">arrivals</code> o <code class="font-mono text-ledGreen">departures</code> per al transport, i <code class="font-mono text-ledAmber">/cards</code> per als avisos del bàner.
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="relative rounded-xl bg-bg border border-slate-800 overflow-hidden">
+              <div class="flex items-center justify-between px-4 py-2 bg-surfaceLight/50 border-b border-slate-800 text-xs font-mono text-slate-400">
+                <span>JSON Transport (arrivals / departures)</span>
+                <button type="button" class="copy-btn px-2.5 py-1 rounded bg-surface hover:bg-slate-700 text-slate-200 transition-colors" data-copy-target="code-step-3a">Copiar</button>
+              </div>
+              <pre id="code-step-3a" class="p-4 text-xs font-mono text-slate-200 overflow-x-auto"><code>{
+  "arrivals": [
+    {
+      "line": "T4",
+      "destination": "Dr. Lluch",
+      "minutes": 4
+    },
+    {
+      "line": "T6",
+      "destination": "Marítim",
+      "minutes": 0
+    }
+  ]
+}</code></pre>
+            </div>
+
+            <div class="relative rounded-xl bg-bg border border-slate-800 overflow-hidden">
+              <div class="flex items-center justify-between px-4 py-2 bg-surfaceLight/50 border-b border-slate-800 text-xs font-mono text-slate-400">
+                <span>JSON Avisos (/cards)</span>
+                <button type="button" class="copy-btn px-2.5 py-1 rounded bg-surface hover:bg-slate-700 text-slate-200 transition-colors" data-copy-target="code-step-3b">Copiar</button>
+              </div>
+              <pre id="code-step-3b" class="p-4 text-xs font-mono text-slate-200 overflow-x-auto"><code>{
+  "cards": [
+    {
+      "title": "Renova la targeta abans del 15 gen.",
+      "priority": "high"
+    }
+  ]
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAS 4 -->
+        <div id="step-panel-4" class="step-panel hidden space-y-4">
+          <h3 class="text-xl font-bold text-white">4. Previsualitza sense maquinari i activa el servei systemd</h3>
+          <p class="text-slate-300 text-sm leading-relaxed">
+            Abans de muntar la matriu física, pots generar una captura ampliada amb <code class="font-mono text-ledCyan">tools/preview.py</code>. Quan estiga llest, activa'l com a servei <code class="font-mono text-ledGreen">systemd</code> i controla la brillantor o els avisos des del navegador al port <code class="font-mono text-ledAmber">8080</code>.
+          </p>
+          <div class="relative rounded-xl bg-bg border border-slate-800 overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-2 bg-surfaceLight/50 border-b border-slate-800 text-xs font-mono text-slate-400">
+              <span>bash · Previsualització i servei</span>
+              <button type="button" class="copy-btn px-2.5 py-1 rounded bg-surface hover:bg-slate-700 text-slate-200 transition-colors" data-copy-target="code-step-4">Copiar</button>
+            </div>
+            <pre id="code-step-4" class="p-4 text-xs sm:text-sm font-mono text-slate-200 overflow-x-auto"><code># 1. Previsualitzar el panell en PNG sense Raspberry Pi
+python3 tools/preview.py --config config.yaml --out preview.png
+
+# 2. Executar el servidor + panell web de control (http://raspberrypi.local:8080)
+sudo .venv/bin/python -m ledpanel --config config.yaml
+
+# 3. Activar l'arrancada automàtica amb systemd
+sudo cp deploy/ledpanel.service /etc/systemd/system/
+sudo systemctl enable --now ledpanel.service</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GENERADOR DE CONFIG.YAML ==================== -->
+    <section id="config" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-20">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-ledGreen">Generador en viu</span>
+          <h2 class="text-3xl font-bold text-white mt-1">El teu fitxer <code class="font-mono text-ledGreen">config.yaml</code> llest per a usar</h2>
+          <p class="text-slate-400 mt-2">Qualsevol canvi que faces al simulador de dalt s'actualitza automàticament ací.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button type="button" id="copy-yaml-btn"
+                  class="px-4 py-2.5 rounded-xl bg-surface hover:bg-surfaceLight border border-slate-700 text-sm font-medium text-white transition-colors">
+            Copiar YAML
+          </button>
+          <button type="button" id="download-yaml-btn"
+                  class="px-4 py-2.5 rounded-xl bg-ledCyan text-slate-950 font-semibold text-sm hover:brightness-110 transition-all">
+            Descarregar config.yaml
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-surface border border-slate-800 overflow-hidden shadow-xl">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-bg/80 border-b border-slate-800 text-xs font-mono text-slate-400">
+          <span>config.yaml · Sincronitzat amb el simulador</span>
+          <span class="text-ledGreen">● Valid YAML</span>
+        </div>
+        <pre id="yaml-output" class="p-5 text-xs sm:text-sm font-mono text-slate-200 overflow-x-auto leading-relaxed"></pre>
+      </div>
+    </section>
+
+    <!-- ==================== ARQUITECTURA MODULAR ==================== -->
+    <section id="arquitectura" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-20">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-xs font-mono uppercase tracking-wider text-ledOrange">Arquitectura modular</span>
+        <h2 class="text-3xl font-bold text-white mt-1">Dissenyat per a estendre'l fàcilment</h2>
+        <p class="text-slate-400 mt-2">Cada capa està desacoplada perquè pugues afegir noves APIs de transport o crear pantalles personalitzades en minuts.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+        <!-- Bloc 1 -->
+        <div class="relative bg-surface border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="w-10 h-10 rounded-xl bg-ledCyan/15 border border-ledCyan/30 text-ledCyan flex items-center justify-center font-mono font-bold mb-4">01</div>
+          <h3 class="font-bold text-white text-lg">Proveïdors asyncio</h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed flex-1">
+            Tasques asíncrones independents (<code class="font-mono text-xs text-slate-300">transit.py</code>, <code class="font-mono text-xs text-slate-300">weather.py</code>, <code class="font-mono text-xs text-slate-300">notices.py</code>) que consulten APIs sense bloquejar mai el refresc de pantalla.
+          </p>
+        </div>
+
+        <!-- Bloc 2 -->
+        <div class="relative bg-surface border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="w-10 h-10 rounded-xl bg-ledGreen/15 border border-ledGreen/30 text-ledGreen flex items-center justify-center font-mono font-bold mb-4">02</div>
+          <h3 class="font-bold text-white text-lg">DataStore</h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed flex-1">
+            Estat compartit en memòria amb gestió d'errors i caducitat. Si falla internet, manté les últimes dades vàlides i reintenta automàticament.
+          </p>
+        </div>
+
+        <!-- Bloc 3 -->
+        <div class="relative bg-surface border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="w-10 h-10 rounded-xl bg-ledAmber/15 border border-ledAmber/30 text-ledAmber flex items-center justify-center font-mono font-bold mb-4">03</div>
+          <h3 class="font-bold text-white text-lg">Pantalles i Render</h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed flex-1">
+            Dibuixa sobre un llenç <code class="font-mono text-xs text-slate-300">Pillow (64×32)</code> amb fonts pixel art, marquesines suaus i icones 7×7. Fàcil d'afegir pantalles noves.
+          </p>
+        </div>
+
+        <!-- Bloc 4 -->
+        <div class="relative bg-surface border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="w-10 h-10 rounded-xl bg-ledOrange/15 border border-ledOrange/30 text-ledOrange flex items-center justify-center font-mono font-bold mb-4">04</div>
+          <h3 class="font-bold text-white text-lg">Matriu LED / Emulador</h3>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed flex-1">
+            Envia el fotograma final a la matriu física HUB75 via Raspberry Pi o l'exporta a l'emulador PNG (<code class="font-mono text-xs text-slate-300">preview.py</code>) per a desenvolupar des de qualsevol PC.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-800/80 bg-surface/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+      <div class="flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-ledGreen"></span>
+        <span><strong class="text-white">LED Transit Panel</strong> · Projecte de codi obert sota llicència <span class="font-mono text-slate-300">MIT</span></span>
+      </div>
+      <div class="flex items-center gap-6 font-mono text-xs">
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">Repositori GitHub</a>
+        <a href="#guia" class="hover:text-white transition-colors">Documentació</a>
+        <a href="#config" class="hover:text-white transition-colors">config.yaml</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. FONT PIXEL ART 3x5 / 4x5 PER A MATRIU LED 64x32
+         ============================================================ */
+      const FONT_3X5 = {
+        '0': ['111', '101', '101', '101', '111'],
+        '1': ['010', '110', '010', '010', '111'],
+        '2': ['111', '001', '111', '100', '111'],
+        '3': ['111', '001', '111', '001', '111'],
+        '4': ['101', '101', '111', '001', '001'],
+        '5': ['111', '100', '111', '001', '111'],
+        '6': ['111', '100', '111', '101', '111'],
+        '7': ['111', '001', '010', '010', '010'],
+        '8': ['111', '101', '111', '101', '111'],
+        '9': ['111', '101', '111', '001', '111'],
+        'A': ['010', '101', '111', '101', '101'],
+        'B': ['110', '101', '110', '101', '110'],
+        'C': ['011', '100', '100', '100', '011'],
+        'D': ['110', '101', '101', '101', '110'],
+        'E': ['111', '100', '110', '100', '111'],
+        'F': ['111', '100', '110', '100', '100'],
+        'G': ['011', '100', '101', '101', '011'],
+        'H': ['101', '101', '111', '101', '101'],
+        'I': ['111', '010', '010', '010', '111'],
+        'J': ['001', '001', '001', '101', '010'],
+        'K': ['101', '101', '110', '101', '101'],
+        'L': ['100', '100', '100', '100', '111'],
+        'M': ['10001', '11011', '10101', '10001', '10001'],
+        'N': ['1001', '1101', '1011', '1001', '1001'],
+        'O': ['010', '101', '101', '101', '010'],
+        'P': ['110', '101', '110', '100', '100'],
+        'Q': ['010', '101', '101', '111', '011'],
+        'R': ['110', '101', '110', '101', '101'],
+        'S': ['011', '100', '010', '001', '110'],
+        'T': ['111', '010', '010', '010', '010'],
+        'U': ['101', '101', '101', '101', '111'],
+        'V': ['101', '101', '101', '101', '010'],
+        'W': ['10001', '10001', '10101', '11011', '10001'],
+        'X': ['101', '101', '010', '101', '101'],
+        'Y': ['101', '101', '010', '010', '010'],
+        'Z': ['111', '001', '010', '100', '111'],
+        ':': ['0', '1', '0', '1', '0'],
+        '.': ['0', '0', '0', '0', '1'],
+        ',': ['0', '0', '0', '1', '1'],
+        '-': ['00', '00', '11', '00', '00'],
+        '/': ['001', '001', '010', '100', '100'],
+        '°': ['11', '11', '00', '00', '00'],
+        '%': ['101', '001', '010', '100', '101'],
+        '!': ['1', '1', '1', '0', '1'],
+        ' ': ['00', '00', '00', '00', '00'],
+      };
+
+      // Normalitza accents catalans/valencians per a la matriu 3x5
+      function normalizeChar(ch) {
+        const map = {
+          'À': 'A', 'Á': 'A', 'È': 'E', 'É': 'E', 'Í': 'I', 'Ï': 'I',
+          'Ò': 'O', 'Ó': 'O', 'Ú': 'U', 'Ü': 'U', 'Ç': 'C', 'Ñ': 'N', '·': '.'
+        };
+        const up = ch.toUpperCase();
+        return map[up] || up;
+      }
+
+      /* ============================================================
+         2. ICONES PIXEL ART 7x7 I MASCOTA (FARDATXO)
+         ============================================================ */
+      const ICONS_7X7 = {
+        sun: [
+          '...1...',
+          '.1.0.1.',
+          '..111..',
+          '1011101',
+          '..111..',
+          '.1.0.1.',
+          '...1...'
+        ],
+        cloud: [
+          '.......',
+          '..111..',
+          '.11111.',
+          '1111111',
+          '1111111',
+          '.11111.',
+          '.......'
+        ],
+        rain: [
+          '..111..',
+          '.11111.',
+          '1111111',
+          '.11111.',
+          '.2.2.2.',
+          '2.2.2..',
+          '.......'
+        ],
+        notice: [
+          '...1...',
+          '..111..',
+          '..121..',
+          '.11211.',
+          '.11111.',
+          '1112111',
+          '1111111'
+        ]
+      };
+
+      // Mascota fardatxo verd (16x7) - 2 frames d'animació
+      const MASCOT_FRAMES = [
+        [
+          '....1111........',
+          '...112111.......',
+          '..11111111......',
+          '...1111111111...',
+          '..1.111111..11..',
+          '....1..1.....11.',
+          '................'
+        ],
+        [
+          '....1111........',
+          '...111111.......',
+          '3311111111......',
+          '...1111111111...',
+          '..1.111111...11.',
+          '....1..1......11',
+          '................'
+        ]
+      ];
+
+      /* ============================================================
+         3. ESTAT DEL SIMULADOR I PRESETS DE CIUTAT
+         ============================================================ */
+      const PRESETS = {
+        valencia: {
+          city: 'València',
+          lat: 39.4699,
+          lon: -0.3763,
+          r1: { line: 'T4', color: '#1E40AF', dest: 'Dr. Lluch', min: 4 },
+          r2: { line: 'T6', color: '#7C3AED', dest: 'Marítim', min: 0 },
+          banner: 'Renova la targeta abans del 15 gen.',
+          weatherIcon: 'sun',
+          weatherTemp: 21,
+          weatherHum: 55
+        },
+        barcelona: {
+          city: 'Barcelona',
+          lat: 41.3874,
+          lon: 2.1686,
+          r1: { line: 'L3', color: '#00A859', dest: 'Zona Universitària', min: 3 },
+          r2: { line: 'T4', color: '#00829B', dest: 'Ciutadella', min: 7 },
+          banner: 'Servei normal a tota la xarxa TMB.',
+          weatherIcon: 'cloud',
+          weatherTemp: 18,
+          weatherHum: 64
+        },
+        madrid: {
+          city: 'Madrid',
+          lat: 40.4168,
+          lon: -3.7038,
+          r1: { line: 'L1', color: '#38BDF8', dest: 'Valdecarros', min: 2 },
+          r2: { line: 'C4', color: '#2563EB', dest: 'Parla', min: 6 },
+          banner: 'Obres a la L6: freqüència reduïda.',
+          weatherIcon: 'sun',
+          weatherTemp: 15,
+          weatherHum: 42
+        },
+        custom: {
+          city: 'La teua ciutat',
+          lat: 39.4700,
+          lon: -0.3760,
+          r1: { line: 'B1', color: '#FF4600', dest: 'Estació Nord', min: 5 },
+          r2: { line: 'M2', color: '#FFAA00', dest: 'Centre Històric', min: 11 },
+          banner: 'Bon dia! Recorda agafar el paraigua.',
+          weatherIcon: 'rain',
+          weatherTemp: 14,
+          weatherHum: 78
+        }
+      };
+
+      const state = {
+        presetKey: 'valencia',
+        city: 'València',
+        lat: 39.4699,
+        lon: -0.3763,
+        r1: { ...PRESETS.valencia.r1 },
+        r2: { ...PRESETS.valencia.r2 },
+        banner: PRESETS.valencia.banner,
+        weatherIcon: 'sun',
+        weatherTemp: 21,
+        weatherHum: 55,
+        headerMode: 'auto',
+        brightness: 85,
+        mascot: true,
+        tick: 0
+      };
+
+      /* ============================================================
+         4. MOTOR DE RENDERITZAT DE LA MATRIU LED 64x32
+         ============================================================ */
+      const COLS = 64;
+      const ROWS = 32;
+      const framebuffer = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+      function clearBuffer() {
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            framebuffer[y][x] = null;
+          }
+        }
+      }
+
+      function setPixel(x, y, color, clipX0 = 0, clipX1 = COLS) {
+        if (x >= clipX0 && x < clipX1 && x >= 0 && x < COLS && y >= 0 && y < ROWS) {
+          framebuffer[y][x] = color;
+        }
+      }
+
+      function fillRect(x, y, w, h, color) {
+        for (let dy = 0; dy < h; dy++) {
+          for (let dx = 0; dx < w; dx++) {
+            setPixel(x + dx, y + dy, color);
+          }
+        }
+      }
+
+      function measureText(text) {
+        let w = 0;
+        for (let i = 0; i < text.length; i++) {
+          const glyph = FONT_3X5[normalizeChar(text[i])] || FONT_3X5[' '];
+          w += glyph[0].length + (i < text.length - 1 ? 1 : 0);
+        }
+        return w;
+      }
+
+      function drawText(text, x, y, color, clipX0 = 0, clipX1 = COLS) {
+        let cursor = Math.floor(x);
+        for (let i = 0; i < text.length; i++) {
+          const glyph = FONT_3X5[normalizeChar(text[i])] || FONT_3X5[' '];
+          const gw = glyph[0].length;
+          for (let gy = 0; gy < glyph.length; gy++) {
+            for (let gx = 0; gx < gw; gx++) {
+              if (glyph[gy][gx] === '1') {
+                setPixel(cursor + gx, y + gy, color, clipX0, clipX1);
+              }
+            }
+          }
+          cursor += gw + 1;
+        }
+      }
+
+      // Text amb marquesina suau si supera l'amplada disponible
+      function drawMarqueeText(text, x, y, maxWidth, color, speedDiv = 4) {
+        const textW = measureText(text);
+        if (textW <= maxWidth) {
+          drawText(text, x, y, color, x, x + maxWidth);
+          return;
+        }
+        const gap = 14;
+        const cycle = textW + gap;
+        const offset = Math.floor(state.tick / speedDiv) % cycle;
+        drawText(text, x - offset, y, color, x, x + maxWidth);
+        drawText(text, x - offset + cycle, y, color, x, x + maxWidth);
+      }
+
+      function drawIcon7x7(iconName, x, y, palette) {
+        const grid = ICONS_7X7[iconName];
+        if (!grid) return;
+        for (let gy = 0; gy < grid.length; gy++) {
+          for (let gx = 0; gx < grid[gy].length; gx++) {
+            const ch = grid[gy][gx];
+            if (palette[ch]) {
+              setPixel(x + gx, y + gy, palette[ch]);
+            }
+          }
+        }
+      }
+
+      // Calcula contrast blanc o negre segons luminància del color hex
+      function getContrastColor(hex) {
+        const c = hex.replace('#', '');
+        const r = parseInt(c.substring(0, 2), 16) || 0;
+        const g = parseInt(c.substring(2, 4), 16) || 0;
+        const b = parseInt(c.substring(4, 6), 16) || 0;
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return lum > 0.55 ? '#0B0E14' : '#FFFFFF';
+      }
+
+      // Construeix el fotograma lògic 64x32
+      function updateFramebuffer() {
+        clearBuffer();
+        const now = new Date();
+
+        // 1. CAPÇALERA (y = 0..6)
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const colonOn = Math.floor(now.getTime() / 500) % 2 === 0;
+
+        drawText(hh, 1, 1, '#FFFFFF');
+        if (colonOn) drawText(':', 9, 1, '#38BDF8');
+        drawText(mm, 11, 1, '#FFFFFF');
+
+        // Alternança Data / Oratge cada 5 segons
+        let showWeather = false;
+        if (state.headerMode === 'weather') showWeather = true;
+        else if (state.headerMode === 'date') showWeather = false;
+        else showWeather = Math.floor(now.getTime() / 5000) % 2 === 1;
+
+        const badgeEl = document.getElementById('sim-header-badge');
+        if (badgeEl) {
+          badgeEl.textContent = state.headerMode === 'auto'
+            ? (showWeather ? 'Auto: Oratge' : 'Auto: Data')
+            : (showWeather ? 'Vista: Oratge' : 'Vista: Data');
+        }
+
+        if (!showWeather) {
+          const days = ['Dg', 'Dl', 'Dm', 'Dc', 'Dj', 'Dv', 'Ds'];
+          const months = ['gen', 'feb', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'des'];
+          const dateStr = `${days[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]}`;
+          const dw = measureText(dateStr);
+          drawText(dateStr, COLS - dw - 1, 1, '#94A3B8', 22, COLS);
+        } else {
+          // Icona 7x7 + temp + humitat
+          const palettes = {
+            sun: { '1': '#FFAA00' },
+            cloud: { '1': '#CBD5E1' },
+            rain: { '1': '#94A3B8', '2': '#38BDF8' }
+          };
+          const tempStr = `${state.weatherTemp}°`;
+          const humStr = `${state.weatherHum}%`;
+          const rightText = `${tempStr} ${humStr}`;
+          const tw = measureText(rightText);
+          const iconX = Math.max(22, COLS - tw - 9);
+          drawIcon7x7(state.weatherIcon, iconX, 0, palettes[state.weatherIcon]);
+          drawText(tempStr, iconX + 8, 1, '#FFAA00', 22, COLS);
+          drawText(humStr, iconX + 8 + measureText(tempStr) + 2, 1, '#38BDF8', 22, COLS);
+        }
+
+        // 2. LÍNIA SEPARADORA (y = 7)
+        for (let x = 0; x < COLS; x++) {
+          setPixel(x, 7, '#233044');
+        }
+
+        // 3. FILES DE TRANSPORT (y = 9..15 i y = 17..23)
+        const rowsData = [
+          { y: 9, data: state.r1 },
+          { y: 17, data: state.r2 }
+        ];
+
+        rowsData.forEach(({ y, data }) => {
+          const lineLabel = (data.line || '?').slice(0, 3);
+          const labelW = Math.max(9, measureText(lineLabel) + 2);
+          const textColor = getContrastColor(data.color);
+
+          // Caixa de color de línia
+          fillRect(1, y, labelW, 7, data.color);
+          const lw = measureText(lineLabel);
+          drawText(lineLabel, 1 + Math.floor((labelW - lw) / 2), y + 1, textColor);
+
+          // Temps restant alineat a la dreta
+          const mins = parseInt(data.min, 10);
+          const isNow = isNaN(mins) || mins <= 0;
+          const timeStr = isNow ? 'ara' : `${mins}m`;
+          const timeColor = isNow ? (colonOn ? '#FFAA00' : '#FF4600') : '#00DC3C';
+          const timeW = measureText(timeStr);
+          const timeX = COLS - timeW - 1;
+          drawText(timeStr, timeX, y + 1, timeColor);
+
+          // Destinació en marquesina entre caixa i temps
+          const destX = 1 + labelW + 2;
+          const destMaxW = Math.max(8, timeX - destX - 2);
+          drawMarqueeText(data.dest || 'Sense dades', destX, y + 1, destMaxW, '#E2E8F0', 3);
+        });
+
+        // 4. BÀNER INFERIOR (y = 25..31, ample 44px si hi ha mascota, sinó 64px)
+        const bannerLimit = state.mascot ? 44 : 63;
+        drawIcon7x7('notice', 1, 25, { '1': '#FFAA00', '2': '#0B0E14' });
+        drawMarqueeText(state.banner || 'LED Transit Panel', 10, 26, bannerLimit - 10, '#F8FAFC', 3);
+
+        // 5. MASCOTA PIXEL ART (x = 46..63, y = 25..31)
+        if (state.mascot) {
+          const frameIdx = Math.floor(state.tick / 18) % 2;
+          const sprite = MASCOT_FRAMES[frameIdx];
+          const mascotPalette = {
+            '1': '#00DC3C',
+            '2': '#FFFFFF',
+            '3': '#FF4600'
+          };
+          for (let gy = 0; gy < sprite.length; gy++) {
+            for (let gx = 0; gx < sprite[gy].length; gx++) {
+              const ch = sprite[gy][gx];
+              if (mascotPalette[ch]) {
+                setPixel(47 + gx, 25 + gy, mascotPalette[ch]);
+              }
+            }
+          }
+        }
+      }
+
+      // Dibuixa el framebuffer al <canvas> com a díodes LED circulars
+      const canvas = document.getElementById('led-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(160, Math.floor(rect.height * dpr));
+      }
+
+      function renderCanvas() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.fillStyle = '#050608';
+        ctx.fillRect(0, 0, w, h);
+
+        const cellW = w / COLS;
+        const cellH = h / ROWS;
+        const radius = Math.min(cellW, cellH) * 0.37;
+        const alpha = state.brightness / 100;
+
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            const cx = (x + 0.5) * cellW;
+            const cy = (y + 0.5) * cellH;
+            const color = framebuffer[y][x];
+
+            if (!color) {
+              // Díode LED apagat
+              ctx.fillStyle = '#141923';
+              ctx.beginPath();
+              ctx.arc(cx, cy, radius * 0.88, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              // Halo subtil + díode encés
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              ctx.fillStyle = color;
+              ctx.shadowColor = color;
+              ctx.shadowBlur = radius * 1.4;
+              ctx.beginPath();
+              ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      /* ============================================================
+         5. GENERADOR DE CONFIG.YAML EN VIU
+         ============================================================ */
+      function generateYaml() {
+        const yaml = `# Configuració generada per a LED Transit Panel (64x32)
+# Ciutat: ${state.city}
+
+hardware:
+  rows: 32
+  cols: 64
+  chain_length: 1
+  parallel: 1
+  hardware_mapping: regular
+  brightness: ${state.brightness}
+  gpio_slowdown: 2
+
+location:
+  city: "${state.city}"
+  latitude: ${state.lat}
+  longitude: ${state.lon}
+  timezone: "Europe/Madrid"
+
+dashboard:
+  header_mode: "${state.headerMode}"      # auto | date | weather
+  mascot_enabled: ${state.mascot}
+  banner_text: "${state.banner.replace(/"/g, '\\"')}"
+
+providers:
+  weather:
+    enabled: true
+    provider: "open-meteo"
+    refresh_seconds: 600
+
+  transit:
+    enabled: true
+    url: "http://localhost:8000/arrivals"
+    refresh_seconds: 30
+    lines:
+      - label: "${state.r1.line}"
+        color: "${state.r1.color}"
+        destination_filter: "${state.r1.dest}"
+      - label: "${state.r2.line}"
+        color: "${state.r2.color}"
+        destination_filter: "${state.r2.dest}"
+
+  notices:
+    enabled: true
+    url: "http://localhost:8000/cards"
+    refresh_seconds: 120
+
+web_control:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8080
+`;
+        document.getElementById('yaml-output').textContent = yaml;
+      }
+
+      /* ============================================================
+         6. LLISTA DE MATERIALS (BOM) INTERACTIVA
+         ============================================================ */
+      const BOM_ITEMS = [
+        { id: 'rpi', name: 'Raspberry Pi Zero 2 W / Pi 3-4', desc: 'Cervell del panell (Zero 2 W recomanat per mida)', price: 18, optional: false },
+        { id: 'matrix', name: 'Matriu LED RGB 64×32 P3/P4 HUB75', desc: 'Panell de 2048 LEDs RGB amb connector HUB75', price: 22, optional: false },
+        { id: 'psu', name: 'Font d\'alimentació 5V 4A', desc: 'Alimentació estable per a la matriu i la Pi', price: 10, optional: false },
+        { id: 'sd', name: 'Targeta microSD 16–32 GB', desc: 'Per a Raspberry Pi OS Lite i el projecte', price: 6, optional: false },
+        { id: 'adapter', name: 'Adaptador HUB75 / cables Dupont', desc: 'Bonnet RGB Matrix o cablejat directe GPIO', price: 8, optional: false },
+        { id: 'dht', name: 'Sensor DHT11', desc: 'Temperatura i humitat interior en directe', price: 3, optional: true },
+        { id: 'ir', name: 'Receptor IR (VS1838B)', desc: 'Control amb comandament a distància', price: 2, optional: true },
+        { id: 'frame', name: 'Marc imprés en 3D', desc: 'Carcassa neta per a sobretaula o paret', price: 5, optional: true },
+      ];
+
+      const ownedItems = new Set();
+
+      function renderBom() {
+        const grid = document.getElementById('bom-grid');
+        grid.innerHTML = '';
+
+        let total = 0;
+        let remaining = 0;
+
+        BOM_ITEMS.forEach((item) => {
+          total += item.price;
+          const isOwned = ownedItems.has(item.id);
+          if (!isOwned) remaining += item.price;
+
+          const card = document.createElement('label');
+          card.className = `cursor-pointer select-none rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${
+            isOwned
+              ? 'bg-ledGreen/5 border-ledGreen/40 opacity-75'
+              : 'bg-surface border-slate-800 hover:border-slate-600'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded mb-1.5 ${
+                  item.optional ? 'bg-slate-800 text-slate-400' : 'bg-ledCyan/15 text-ledCyan'
+                }">${item.optional ? 'Opcional' : 'Essencial'}</span>
+                <h3 class="font-semibold text-white text-sm leading-snug ${isOwned ? 'line-through text-slate-400' : ''}">${item.name}</h3>
+                <p class="text-xs text-slate-400 mt-1">${item.desc}</p>
+              </div>
+              <input type="checkbox" ${isOwned ? 'checked' : ''} data-bom-id="${item.id}"
+                     class="mt-1 w-5 h-5 rounded accent-ledGreen cursor-pointer shrink-0" />
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs font-mono">
+              <span class="${isOwned ? 'text-ledGreen' : 'text-slate-400'}">${isOwned ? 'Ja el tinc ✓' : 'Per comprar'}</span>
+              <span class="text-white font-bold">~${item.price} €</span>
+            </div>
+          `;
+
+          card.querySelector('input').addEventListener('change', (e) => {
+            if (e.target.checked) ownedItems.add(item.id);
+            else ownedItems.delete(item.id);
+            renderBom();
+          });
+
+          grid.appendChild(card);
+        });
+
+        document.getElementById('bom-total').textContent = `${total} €`;
+        document.getElementById('bom-remaining').textContent = `${remaining} €`;
+      }
+
+      /* ============================================================
+         7. UTILITAT DE COPIAR AL PORTA-RETALLS (COMPATIBLE IFRAME)
+         ============================================================ */
+      function copyTextToClipboard(text, btnEl) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          if (btnEl) {
+            const original = btnEl.textContent;
+            btnEl.textContent = 'Copiat!';
+            btnEl.classList.add('text-ledGreen');
+            setTimeout(() => {
+              btnEl.textContent = original;
+              btnEl.classList.remove('text-ledGreen');
+            }, 1800);
+          }
+        } catch (err) {
+          console.error('Error en copiar:', err);
+        } finally {
+          document.body.removeChild(textarea);
+        }
+      }
+
+      /* ============================================================
+         8. ENLLAÇ D'ESDEVENIMENTS (UI)
+         ============================================================ */
+      function syncInputsFromState() {
+        document.getElementById('r1-line').value = state.r1.line;
+        document.getElementById('r1-color').value = state.r1.color;
+        document.getElementById('r1-dest').value = state.r1.dest;
+        document.getElementById('r1-min').value = state.r1.min;
+
+        document.getElementById('r2-line').value = state.r2.line;
+        document.getElementById('r2-color').value = state.r2.color;
+        document.getElementById('r2-dest').value = state.r2.dest;
+        document.getElementById('r2-min').value = state.r2.min;
+
+        document.getElementById('banner-text').value = state.banner;
+        document.getElementById('weather-icon').value = state.weatherIcon;
+        document.getElementById('weather-temp').value = state.weatherTemp;
+        document.getElementById('header-mode').value = state.headerMode;
+        document.getElementById('brightness-slider').value = state.brightness;
+        document.getElementById('brightness-val').textContent = `${state.brightness}%`;
+        document.getElementById('sim-brightness-label').textContent = `BRILLANTOR: ${state.brightness}%`;
+        document.getElementById('mascot-toggle').checked = state.mascot;
+        generateYaml();
+      }
+
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        state.presetKey = key;
+        state.city = p.city;
+        state.lat = p.lat;
+        state.lon = p.lon;
+        state.r1 = { ...p.r1 };
+        state.r2 = { ...p.r2 };
+        state.banner = p.banner;
+        state.weatherIcon = p.weatherIcon;
+        state.weatherTemp = p.weatherTemp;
+        state.weatherHum = p.weatherHum;
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const active = btn.dataset.preset === key;
+          btn.className = `preset-btn px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${
+            active
+              ? 'bg-ledGreen/15 border-ledGreen text-ledGreen'
+              : 'bg-bg border-slate-800 text-slate-300 hover:border-slate-600'
+          }`;
+        });
+        syncInputsFromState();
+      }
+
+      // Listeners dels presets
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      // Listeners dels inputs del simulador
+      const bindInput = (id, handler) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          handler(e.target.value);
+          generateYaml();
+        });
+      };
+
+      bindInput('r1-line', (v) => (state.r1.line = v));
+      bindInput('r1-color', (v) => (state.r1.color = v));
+      bindInput('r1-dest', (v) => (state.r1.dest = v));
+      bindInput('r1-min', (v) => (state.r1.min = v));
+      bindInput('r2-line', (v) => (state.r2.line = v));
+      bindInput('r2-color', (v) => (state.r2.color = v));
+      bindInput('r2-dest', (v) => (state.r2.dest = v));
+      bindInput('r2-min', (v) => (state.r2.min = v));
+      bindInput('banner-text', (v) => (state.banner = v));
+      bindInput('weather-icon', (v) => (state.weatherIcon = v));
+      bindInput('weather-temp', (v) => (state.weatherTemp = v));
+      bindInput('header-mode', (v) => (state.headerMode = v));
+
+      document.getElementById('brightness-slider').addEventListener('input', (e) => {
+        state.brightness = parseInt(e.target.value, 10);
+        document.getElementById('brightness-val').textContent = `${state.brightness}%`;
+        document.getElementById('sim-brightness-label').textContent = `BRILLANTOR: ${state.brightness}%`;
+        generateYaml();
+      });
+
+      document.getElementById('mascot-toggle').addEventListener('change', (e) => {
+        state.mascot = e.target.checked;
+        generateYaml();
+      });
+
+      // Pestanyes de la guia pas a pas
+      document.querySelectorAll('.step-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const step = tab.dataset.step;
+          document.querySelectorAll('.step-tab').forEach((t) => {
+            const active = t.dataset.step === step;
+            t.className = `step-tab text-left p-3.5 rounded-xl border transition-all ${
+              active
+                ? 'bg-ledCyan/10 border-ledCyan text-white'
+                : 'bg-surface border-slate-800 text-slate-400 hover:text-white'
+            }`;
+            t.querySelector('span').className = `text-xs font-mono block ${active ? 'text-ledCyan' : 'text-slate-500'}`;
+          });
+
+          document.querySelectorAll('.step-panel').forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`step-panel-${step}`).classList.remove('hidden');
+        });
+      });
+
+      // Botons de copiar codi
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (target) copyTextToClipboard(target.textContent, btn);
+        });
+      });
+
+      // Copiar i descarregar YAML
+      document.getElementById('copy-yaml-btn').addEventListener('click', (e) => {
+        copyTextToClipboard(document.getElementById('yaml-output').textContent, e.target);
+      });
+
+      document.getElementById('download-yaml-btn').addEventListener('click', () => {
+        const content = document.getElementById('yaml-output').textContent;
+        const blob = new Blob([content], { type: 'text/yaml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'config.yaml';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      // Menú mòbil
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+      mobileMenu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+      });
+
+      /* ============================================================
+         9. INICIALITZACIÓ I BUCLE D'ANIMACIÓ
+         ============================================================ */
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        renderCanvas();
+      });
+
+      window.onload = function () {
+        resizeCanvas();
+        renderBom();
+        syncInputsFromState();
+
+        // Bucle a ~15 fps (ideal per a marquesines pixel art fluides)
+        setInterval(() => {
+          state.tick++;
+          updateFramebuffer();
+          renderCanvas();
+        }, 65);
+      };
+    })();
+  </script>
+</body>
+</html>
